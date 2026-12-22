@@ -1,0 +1,58 @@
+# general things to ignore
+build/
+dist/
+docs/_sources/
+docs/.doctrees
+.eggs/
+*.egg-info/
+*.egg
+*.py[cod]
+__pycache__/
+*.so
+*~
+
+# virtualenv
+env*/
+venv/
+.venv*
+.env*
+!.env.example
+
+# codecov / coverage
+.coverage
+cov_*
+coverage.xml
+
+# due to using tox and pytest
+.tox
+.cache
+.pytest_cache/
+.python-version
+pip
+.mypy_cache/
+.ruff_cache/
+
+# misc
+tmp.txt
+.DS_Store
+logs/
+*.db
+.pytype/
+.idea/
+.vscode/
+Thumbs.db
+
+# local state, secrets and personal settings
+literature/
+digest_prompt.md
+review_prompt.md
+*.log
+*.tmp
+*.pem
+*.key
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+.slack/apps.json
+.slack/apps.dev.json
+.slack/cache/
