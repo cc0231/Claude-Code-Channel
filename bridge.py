@@ -938,6 +938,37 @@ def notify_owner(text: str) -> None:
         logger.exception("私信通知发送失败")
 
 
+def channel_link(channel: str) -> str:
+    if channel.startswith(("U", "D")):
+        return "私信"
+    return f"<#{channel}>" if channel.startswith(("C", "G")) else channel
+
+
+def home_view() -> dict:
+    digest_channel = load_digest_channel(DIGEST_CHANNEL_FILE, DIGEST_CHANNEL)
+    daily = [
+        f"*每日消息（{DIGEST_TIME:%H:%M}）*",
+        f"• 文献摘要：{channel_link(digest_channel)}",
+        f"• 审稿机会：{channel_link(REVIEW_CHANNEL)}",
+    ]
+    if LITERATURE_CHANNEL:
+        daily.append(f"• 文献 PDF：{channel_link(LITERATURE_CHANNEL)}")
+    started = f"Bridge 上次启动：{time.strftime('%Y-%m-%d %H:%M')}"
+    usage = "在 *Messages* 标签页给我发消息，或在频道里 @我，即可开始。"
+    sections = [usage, "\n".join(daily), HELP_TEXT]
+    blocks: list[dict] = [{"type": "header", "text": {"type": "plain_text", "text": "Claude Code Helper"}}]
+    blocks += [{"type": "section", "text": {"type": "mrkdwn", "text": text}} for text in sections]
+    blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": started}]})
+    return {"type": "home", "blocks": blocks}
+
+
+def publish_home() -> None:
+    try:
+        app.client.views_publish(user_id=OWNER_USER, view=home_view())
+    except (SlackApiError, OSError):
+        logger.exception("主页更新失败")
+
+
 def announce_online(saved_threads: int) -> None:
     text = f"✅ Bridge 已上线（{time.strftime('%Y-%m-%d %H:%M')}），已恢复 {saved_threads} 个 Thread。每日消息时间：{DIGEST_TIME:%H:%M}。"
     notify_owner(text)
@@ -963,6 +994,7 @@ def main() -> None:
     SocketModeHandler(app, SLACK_APP_TOKEN).connect()
     logger.info("Slack <-> Claude Code Bridge 已启动")
     announce_online(saved_threads)
+    publish_home()
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     threading.Event().wait()
 

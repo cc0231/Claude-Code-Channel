@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 import slack_bolt
+from slack_sdk.errors import SlackApiError
 
 GONE = "No conversation found with session ID: old"
 LIMIT = "You've hit your session limit"
@@ -462,3 +463,38 @@ def test_pdf_problems_do_not_repeat_the_digest(bridge, shared, monkeypatch):
     monkeypatch.setattr(bridge, "save_pdfs", lambda papers, folder: 1 / 0)
     bridge.send_digest("C1")
     assert len(shared[1]) == 2
+
+
+class HomeClient:
+    def __init__(self, error=None):
+        self.error = error
+        self.published = []
+
+    def views_publish(self, user_id, view):
+        if self.error:
+            raise self.error
+        self.published.append((user_id, view))
+
+
+def test_home_tab_shows_channels_and_commands_to_the_owner(bridge, monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "DIGEST_CHANNEL_FILE", tmp_path / "digest_channel.txt")
+    monkeypatch.setattr(bridge, "DIGEST_CHANNEL", "U_OWNER")
+    monkeypatch.setattr(bridge, "REVIEW_CHANNEL", "#reviews")
+    monkeypatch.setattr(bridge, "LITERATURE_CHANNEL", "C_PDF")
+    bridge.app.client = HomeClient()
+    bridge.publish_home()
+    [(user, view)] = bridge.app.client.published
+    texts = [block["text"]["text"] for block in view["blocks"] if block["type"] == "section"]
+    assert user == bridge.OWNER_USER
+    assert view["type"] == "home"
+    assert "私信" in texts[1]
+    assert "#reviews" in texts[1]
+    assert "<#C_PDF>" in texts[1]
+    assert texts[2] == bridge.HELP_TEXT
+    assert all(len(text) <= 3000 for text in texts)
+
+
+def test_home_tab_failure_does_not_stop_the_bridge(bridge):
+    bridge.app.client = HomeClient(SlackApiError("not_enabled", {"error": "not_enabled"}))
+    bridge.publish_home()
+    assert bridge.app.client.published == []

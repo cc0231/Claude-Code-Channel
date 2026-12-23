@@ -154,7 +154,7 @@ The reviewer calls go out at the same time as the digest, always to `REVIEW_CHAN
 
 After each digest, the bridge saves the papers' PDFs to `<LITERATURE_DIR>/<date>/` and sends them to `LITERATURE_CHANNEL` as one message. Only free copies can be saved (arXiv and open-access journals). Papers without one are listed in the digest channel. Sending needs the `files:write` permission from `manifest.json`.
 
-Replies longer than one Slack message are split. Attachments can't be read yet, only the text next to them. Threads and waiting plans are kept in `logs/sessions.json`, so they survive a restart, and `logs/bridge.log` has a timestamped log. The bridge messages you when it is online. Only one bridge can run at a time.
+Replies longer than one Slack message are split. Attachments can't be read yet, only the text next to them. Threads and waiting plans are kept in `logs/sessions.json`, so they survive a restart, and `logs/bridge.log` has a timestamped log. The bridge messages you when it is online and updates its Home tab. Only one bridge can run at a time.
 
 ### Approvals
 
