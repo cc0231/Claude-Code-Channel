@@ -1,4 +1,6 @@
 import importlib
+import json
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -218,7 +220,21 @@ def test_claude_always_runs_with_the_approval_settings(bridge, monkeypatch):
             bridge._run_claude_once("go", ".", "C1", "1.0", "1.0", "sonnet", plan_only=plan_only)
     settings = [command[command.index("--settings") + 1] for command in commands]
     assert settings == [bridge.APPROVAL_SETTINGS] * 2
-    assert bridge.APPROVAL_HOOK["command"].endswith('/hook_guard.py"')
+
+
+def test_approval_command_can_always_start(bridge):
+    python, hook = shlex.split(bridge.APPROVAL_HOOK["command"])
+    assert python == "python" if bridge.VENV_TOOLS.exists() else Path(python) == Path(sys.executable)
+    assert Path(hook) == bridge.REPO_DIR / "hook_guard.py"
+    assert Path(hook).exists()
+
+
+def test_saved_approval_rule_matches_the_bridge_so_claude_asks_once(bridge):
+    settings = json.loads((bridge.REPO_DIR / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    groups = settings.get("hooks", {}).get("PreToolUse", [])
+    hook = (bridge.REPO_DIR / "hook_guard.py").as_posix()
+    saved = [entry["command"] for group in groups for entry in group["hooks"] if hook in entry["command"]]
+    assert saved in ([], [bridge.APPROVAL_HOOK["command"]])
 
 
 def test_usage_limit_while_planning_keeps_the_conversation(bridge, monkeypatch):

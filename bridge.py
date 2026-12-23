@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import re
+import shlex
 import signal
 import socket
 import subprocess
@@ -43,9 +44,11 @@ HOOK_PORT = 8765
 ALLOWED_TOOLS = "Read,Edit,Write,Glob,Grep,Bash(git status),Bash(git diff:*),Bash(pytest:*)"
 STREAM_UPDATE_INTERVAL = 1.5
 SESSION_NOT_FOUND = "No conversation found with session ID"
+VENV_TOOLS = REPO_DIR / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+HOOK_PYTHON = "python" if VENV_TOOLS.exists() else f'"{Path(sys.executable).as_posix()}"'
 APPROVAL_HOOK = {
     "type": "command",
-    "command": f'"{Path(sys.executable).as_posix()}" "{(REPO_DIR / "hook_guard.py").as_posix()}"',
+    "command": f"{HOOK_PYTHON} {shlex.quote((REPO_DIR / 'hook_guard.py').as_posix())}",
     "timeout": 200,
 }
 APPROVAL_TOOLS = "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit"
@@ -507,7 +510,6 @@ def run_claude_with_fallback(
                 "原会话已失效，Claude 看不到已批准的计划，因此没有执行任何修改。请重新发送需求以生成新计划。",
                 candidate,
             )
-
 
         if not ok and plan_only and retryable and active_sid and SESSION_NOT_FOUND in err:
             active_sid = None
